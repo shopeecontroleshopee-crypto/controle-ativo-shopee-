@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle Ativo de Atividades</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-image: radial-gradient(circle at top left, rgba(16, 185, 129, 0.08), transparent 36%),
+                        radial-gradient(circle at top right, rgba(99, 102, 241, 0.08), transparent 36%);
+    }
+
+    /* Garante grade de 15 colunas no desktop para os cards de atividades */
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-15 {
+        grid-template-columns: repeat(15, minmax(0, 1fr));
+      }
+    }
+
+    .custom-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.95rem;
+      height: 1.95rem;
+      border: 2px solid #CBD5E1;
+      border-radius: 0.6rem;
+      outline: none;
+      cursor: pointer;
+      transition: all 0.16s ease-in-out;
+      position: relative;
+      background-color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .custom-checkbox:hover {
+      transform: scale(1.06);
+      border-color: #64748B;
+    }
+
+    .cb-checking:checked { background-color: #10B981 !important; border-color: #059669 !important; box-shadow: 0 0 8px rgba(16, 185, 129, 0.35); }
+    .cb-fr2:checked { background-color: #3B82F6 !important; border-color: #2563EB !important; box-shadow: 0 0 8px rgba(59, 130, 246, 0.35); }
+    .cb-fr1:checked { background-color: #8B5CF6 !important; border-color: #7C3AED !important; box-shadow: 0 0 8px rgba(139, 92, 246, 0.35); }
+    .cb-shipping:checked { background-color: #F59E0B !important; border-color: #D97706 !important; box-shadow: 0 0 8px rgba(245, 158, 11, 0.35); }
+    .cb-inventario:checked { background-color: #06B6D4 !important; border-color: #0891B2 !important; box-shadow: 0 0 8px rgba(6, 182, 212, 0.35); }
+    .cb-a:checked { background-color: #EC4899 !important; border-color: #DB2777 !important; box-shadow: 0 0 8px rgba(236, 72, 153, 0.35); }
+    .cb-a1:checked { background-color: #F43F5E !important; border-color: #E11D48 !important; box-shadow: 0 0 8px rgba(244, 63, 94, 0.35); }
+    .cb-a2:checked { background-color: #6366F1 !important; border-color: #4F46E5 !important; box-shadow: 0 0 8px rgba(99, 102, 241, 0.35); }
+    .cb-a3:checked { background-color: #14B8A6 !important; border-color: #0D9488 !important; box-shadow: 0 0 8px rgba(20, 184, 166, 0.35); }
+    .cb-sm0:checked { background-color: #84CC16 !important; border-color: #65A30D !important; box-shadow: 0 0 8px rgba(132, 204, 22, 0.35); }
+    .cb-sm1:checked { background-color: #EA580C !important; border-color: #C2410C !important; box-shadow: 0 0 8px rgba(234, 88, 12, 0.35); }
+    .cb-sm2:checked { background-color: #0284C7 !important; border-color: #0369A1 !important; box-shadow: 0 0 8px rgba(2, 132, 199, 0.35); }
+    .cb-sm3:checked { background-color: #9333EA !important; border-color: #7E22CE !important; box-shadow: 0 0 8px rgba(147, 51, 234, 0.35); }
+
+    .custom-checkbox:checked::after {
+      content: '\f00c';
+      font-family: 'Font Awesome 6 Free';
+      font-weight: 900;
+      color: white;
+      font-size: 1rem;
+    }
+
+    .custom-checkbox.cb-ok:checked::after {
+      content: 'OK';
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      letter-spacing: -0.02em;
+    }
+
+    tr.row-checking, tr.row-checking td.sticky-col { background-color: #ECFDF5; }
+    tr.row-fr2, tr.row-fr2 td.sticky-col { background-color: #EFF6FF; }
+    tr.row-fr1, tr.row-fr1 td.sticky-col { background-color: #F5F3FF; }
+    tr.row-shipping, tr.row-shipping td.sticky-col { background-color: #FFFBEB; }
+    tr.row-inventario, tr.row-inventario td.sticky-col { background-color: #ECFEFF; }
+    tr.row-a, tr.row-a td.sticky-col { background-color: #FDF2F8; }
+    tr.row-a1, tr.row-a1 td.sticky-col { background-color: #FFF1F2; }
+    tr.row-a2, tr.row-a2 td.sticky-col { background-color: #EEF2FF; }
+    tr.row-a3, tr.row-a3 td.sticky-col { background-color: #F0FDFA; }
+    tr.row-sm0, tr.row-sm0 td.sticky-col { background-color: #F7FEE7; }
+    tr.row-sm1, tr.row-sm1 td.sticky-col { background-color: #FFF7ED; }
+    tr.row-sm2, tr.row-sm2 td.sticky-col { background-color: #F0F9FF; }
+    tr.row-sm3, tr.row-sm3 td.sticky-col { background-color: #FAF5FF; }
+    tr.row-pendente td.sticky-col { background-color: #FFFFFF; }
+    tr.row-pendente:hover td.sticky-col { background-color: #F8FAFC; }
+
+    .sticky-col {
+      position: -webkit-sticky;
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      box-shadow: 4px 0 8px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    .sticky-th-corner {
+      position: -webkit-sticky;
+      position: sticky;
+      left: 0;
+      top: 0;
+      z-index: 40;
+      background-color: #0F172A;
+      box-shadow: 4px 0 8px -2px rgba(0, 0, 0, 0.25);
+    }
+
+    .sticky-thead th {
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background-color: #0F172A;
+    }
+
+    .sticky-thead th.sticky-th-corner {
+      z-index: 40;
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+      70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .alerta-pulsando {
+      animation: pulseRing 2s infinite;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: white; }
+      .shadow-xl, .shadow-sm { box-shadow: none !important; }
+      .sticky-col, .sticky-th-corner { position: static !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 pb-12">
+
+  <div id="capture-area" class="max-w-[96rem] mx-auto px-3 sm:px-6 lg:px-8 pt-6">
+    <!-- Banner de rotina operacional (Seg a Sex das 09:00 às 18:10) -->
+    <div id="bannerTarefasAntigas" class="hidden mb-4 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white rounded-2xl shadow-lg p-4 border border-amber-300 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+            <i class="fa-solid fa-bell text-lg"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full">Seg a Sex • 09:00 às 18:10</span>
+              <span id="relogioBanner" class="text-xs font-mono font-bold bg-white/20 px-2 py-0.5 rounded">09:00</span>
+            </div>
+            <p class="text-sm sm:text-base font-bold mt-1 leading-snug">
+              Acompanhar as tarefas antigas e mandar no grupo:
+              <span class="underline decoration-white/80">T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2</span>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="copiarMensagemAviso('Acompanhar as tarefas antigas e mandar no grupo T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2')" class="px-3 py-1.5 bg-white text-amber-700 hover:bg-amber-50 font-bold text-xs rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-regular fa-copy mr-1"></i> Copiar Texto
+          </button>
+          <button type="button" onclick="minimizarBannerHoje()" title="Ocultar aviso hoje" class="px-2.5 py-1.5 bg-black/20 hover:bg-black/30 text-white text-xs font-semibold rounded-xl transition">
+            Ocultar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <header class="bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-200/90 p-5 sm:p-6 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="p-3.5 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl shadow-sm">
+            <i class="fa-solid fa-list-check text-2xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Controle Ativo de Atividades</h1>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">Painel Operacional</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Agrupamento automático por equipe, atalho por busca e sincronização ao vivo</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <div id="statusSalvamento" class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
+            <i id="iconeStatusConexao" class="fa-solid fa-tower-broadcast text-emerald-600 animate-pulse"></i>
+            <span id="textoStatusSalvamento">Ao vivo (equipe-shopee)</span>
+          </div>
+
+          <button type="button" id="btnNotificacoes" onclick="aoClicarBotaoNotificacoes(event)" class="relative flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold px-3.5 py-2.5 rounded-xl transition shadow-sm active:scale-95 text-sm">
+            <i id="iconeSinoNotif" class="fa-solid fa-bell"></i>
+            <span id="labelBtnNotif">Notificações</span>
+            <span id="badgeNotifAtiva" class="w-2.5 h-2.5 rounded-full bg-emerald-300 border border-white"></span>
+          </button>
+
+          <button type="button" onclick="salvarManualmente()" class="flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold px-3.5 py-2.5 rounded-xl transition shadow-sm active:scale-95 text-sm">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Salvar</span>
+          </button>
+
+          <button type="button" onclick="abrirModalImportar()" class="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 text-white font-semibold px-3.5 py-2.5 rounded-xl transition shadow-sm active:scale-95 text-sm">
+            <i class="fa-solid fa-file-import"></i>
+            <span>Importar Arquivos</span>
+          </button>
+
+          <button type="button" onclick="tirarPrint()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3.5 py-2.5 rounded-xl transition shadow-sm active:scale-95 text-sm">
+            <i class="fa-solid fa-camera"></i>
+            <span>Tirar Print</span>
+          </button>
+
+          <button type="button" onclick="window.print()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-medium px-3.5 py-2.5 rounded-xl transition shadow-sm active:scale-95 text-sm">
+            <i class="fa-solid fa-print"></i>
+            <span>Imprimir PDF</span>
+          </button>
+
+          <button type="button" onclick="resetarTudo()" class="flex items-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold px-3.5 py-2.5 rounded-xl transition border border-rose-200 active:scale-95 text-sm">
+            <i class="fa-solid fa-trash-can"></i>
+            <span>Limpar Tudo</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+            <i class="fa-solid fa-users text-emerald-600"></i>
+            <span>Projeto: <strong id="labelProjetoFixo">controle-ativo-shopee</strong> • Sala: <strong id="labelSalaFixa">equipe-shopee</strong></span>
+          </span>
+          <button type="button" onclick="copiarLinkDaSala()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition active:scale-95 flex items-center gap-1.5">
+            <i class="fa-solid fa-link"></i>
+            <span>Copiar Link da Equipe</span>
+          </button>
+          <button type="button" onclick="forcarAtualizacaoAgora()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition active:scale-95 flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Atualizar Agora</span>
+          </button>
+        </div>
+        <span id="detalheSyncSimultanea" class="text-[11px] font-medium text-slate-500">
+          Sincronização ativa via Firestore do projeto controle-ativo-shopee
+        </span>
+      </div>
+
+      <!-- Cards de contagem por atividade -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 lg:grid-cols-15 gap-2 mt-5 pt-5 border-t border-slate-100">
+        <button type="button" onclick="filtrarPorCard('todos')" id="card_todos" class="text-left bg-slate-50 hover:bg-slate-100 p-2.5 rounded-xl border border-slate-200 transition">
+          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Total</span>
+          <div class="flex items-baseline justify-between gap-1">
+            <span id="totalPessoas" class="text-lg font-extrabold text-slate-800">115</span>
+            <span id="resumoAtivosPendentes" class="text-[10px] font-semibold text-slate-500">0/115</span>
+          </div>
+        </button>
+        <button type="button" onclick="filtrarPorCard('checking')" id="card_checking" class="text-left bg-emerald-50 hover:bg-emerald-100/70 p-2.5 rounded-xl border border-emerald-200 transition">
+          <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block mb-0.5">Checking</span>
+          <span id="countChecking" class="text-lg font-extrabold text-emerald-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('fr2')" id="card_fr2" class="text-left bg-blue-50 hover:bg-blue-100/70 p-2.5 rounded-xl border border-blue-200 transition">
+          <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider block mb-0.5">FR2Check</span>
+          <span id="countFr2" class="text-lg font-extrabold text-blue-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('fr1')" id="card_fr1" class="text-left bg-purple-50 hover:bg-purple-100/70 p-2.5 rounded-xl border border-purple-200 transition">
+          <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider block mb-0.5">FR1Check</span>
+          <span id="countFr1" class="text-lg font-extrabold text-purple-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('shipping')" id="card_shipping" class="text-left bg-amber-50 hover:bg-amber-100/70 p-2.5 rounded-xl border border-amber-200 transition">
+          <span class="text-[10px] font-bold text-amber-600 uppercase tracking-wider block mb-0.5">Shipping</span>
+          <span id="countShipping" class="text-lg font-extrabold text-amber-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('inventario')" id="card_inventario" class="text-left bg-cyan-50 hover:bg-cyan-100/70 p-2.5 rounded-xl border border-cyan-200 transition">
+          <span class="text-[10px] font-bold text-cyan-600 uppercase tracking-wider block mb-0.5">Inventário</span>
+          <span id="countInventario" class="text-lg font-extrabold text-cyan-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('a')" id="card_a" class="text-left bg-pink-50 hover:bg-pink-100/70 p-2.5 rounded-xl border border-pink-200 transition">
+          <span class="text-[10px] font-bold text-pink-600 uppercase tracking-wider block mb-0.5">A</span>
+          <span id="countA" class="text-lg font-extrabold text-pink-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('a1')" id="card_a1" class="text-left bg-rose-50 hover:bg-rose-100/70 p-2.5 rounded-xl border border-rose-200 transition">
+          <span class="text-[10px] font-bold text-rose-600 uppercase tracking-wider block mb-0.5">A1</span>
+          <span id="countA1" class="text-lg font-extrabold text-rose-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('a2')" id="card_a2" class="text-left bg-indigo-50 hover:bg-indigo-100/70 p-2.5 rounded-xl border border-indigo-200 transition">
+          <span class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block mb-0.5">A2</span>
+          <span id="countA2" class="text-lg font-extrabold text-indigo-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('a3')" id="card_a3" class="text-left bg-teal-50 hover:bg-teal-100/70 p-2.5 rounded-xl border border-teal-200 transition">
+          <span class="text-[10px] font-bold text-teal-600 uppercase tracking-wider block mb-0.5">A3</span>
+          <span id="countA3" class="text-lg font-extrabold text-teal-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('sm0')" id="card_sm0" class="text-left bg-lime-50 hover:bg-lime-100/70 p-2.5 rounded-xl border border-lime-200 transition">
+          <span class="text-[10px] font-bold text-lime-700 uppercase tracking-wider block mb-0.5">SM0</span>
+          <span id="countSm0" class="text-lg font-extrabold text-lime-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('sm1')" id="card_sm1" class="text-left bg-orange-50 hover:bg-orange-100/70 p-2.5 rounded-xl border border-orange-200 transition">
+          <span class="text-[10px] font-bold text-orange-600 uppercase tracking-wider block mb-0.5">SM1</span>
+          <span id="countSm1" class="text-lg font-extrabold text-orange-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('sm2')" id="card_sm2" class="text-left bg-sky-50 hover:bg-sky-100/70 p-2.5 rounded-xl border border-sky-200 transition">
+          <span class="text-[10px] font-bold text-sky-600 uppercase tracking-wider block mb-0.5">SM2</span>
+          <span id="countSm2" class="text-lg font-extrabold text-sky-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('sm3')" id="card_sm3" class="text-left bg-fuchsia-50 hover:bg-fuchsia-100/70 p-2.5 rounded-xl border border-fuchsia-200 transition">
+          <span class="text-[10px] font-bold text-fuchsia-600 uppercase tracking-wider block mb-0.5">SM3</span>
+          <span id="countSm3" class="text-lg font-extrabold text-fuchsia-700">0</span>
+        </button>
+        <button type="button" onclick="filtrarPorCard('ps')" id="card_ps" class="text-left bg-violet-50 hover:bg-violet-100/70 p-2.5 rounded-xl border border-violet-200 transition">
+          <span class="text-[10px] font-bold text-violet-600 uppercase tracking-wider block mb-0.5">PS</span>
+          <span id="countPs" class="text-lg font-extrabold text-violet-700">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Barra de busca rápida, ordenação e adição -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6 flex flex-col lg:flex-row items-center justify-between gap-4 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto flex-1">
+        <div class="relative w-full sm:w-[24rem]">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input type="text" id="searchInput" oninput="aoDigitarBusca()" onkeydown="aoPressionarTeclaBusca(event)" placeholder="Ex: George SM3, juan A1 ou S020224..." class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white text-sm transition">
+          <button type="button" id="btnLimparBusca" onclick="limparBusca(true)" title="Limpar pesquisa" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 w-fit">
+          <button type="button" id="btnVisaoAgrupada" onclick="alterarModoVisualizacao('agrupada')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition">
+            Por Equipe
+          </button>
+          <button type="button" id="btnVisaoLista" onclick="alterarModoVisualizacao('lista')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+            A–Z
+          </button>
+        </div>
+
+        <span class="text-[11px] text-slate-500 font-medium px-1">
+          <b>1x clique:</b> Atividade • <b>2x cliques (até 1s):</b> PS / OK no quadrado
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 w-full lg:w-auto">
+        <input type="text" id="novoColaboradorInput" onkeydown="if(event.key==='Enter') adicionarColaborador()" placeholder="Novo nome + matrícula..." class="flex-1 lg:w-64 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 uppercase">
+        <button type="button" onclick="adicionarColaborador()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl transition active:scale-95 whitespace-nowrap">
+          <i class="fa-solid fa-plus mr-1"></i> Adicionar
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabela principal -->
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="overflow-auto max-h-[75vh] relative">
+        <table class="w-full text-left border-collapse" id="tabelaPessoas">
+          <thead class="sticky-thead shadow-sm">
+            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+              <th class="py-3.5 px-3 font-semibold w-fit min-w-[156px] sm:min-w-[180px] sticky-th-corner">Colaborador & Matrícula</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[86px] text-emerald-400 bg-slate-900">Checking</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[86px] text-blue-400 bg-slate-900">FR2Check</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[86px] text-purple-400 bg-slate-900">FR1Check</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[86px] text-amber-400 bg-slate-900">Shipping</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[88px] text-cyan-400 bg-slate-900">Inventário</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[70px] text-pink-400 bg-slate-900">A</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[70px] text-rose-400 bg-slate-900">A1</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[70px] text-indigo-400 bg-slate-900">A2</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[70px] text-teal-400 bg-slate-900">A3</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[74px] text-lime-400 bg-slate-900">SM0</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[74px] text-orange-400 bg-slate-900">SM1</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[74px] text-sky-400 bg-slate-900">SM2</th>
+              <th class="py-4 px-2.5 font-semibold text-center min-w-[74px] text-fuchsia-400 bg-slate-900">SM3</th>
+              <th class="py-4 px-3 font-semibold text-center min-w-[92px] bg-slate-900 no-print">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="listaCorpo" class="divide-y divide-slate-200/90 text-sm font-medium"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="printFooter" class="hidden text-center text-xs text-slate-500 font-medium mt-4 py-2 px-4 bg-white rounded-xl border border-slate-200">
+      Relatório gerado em: <span id="dataHoraRelatorio" class="font-bold text-slate-700"></span> — Controle Ativo de Atividades
+    </div>
+  </div>
+
+  <!-- Pop-up de Alerta Operacional -->
+  <div id="modalAlertaOperacional" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <div id="modalAlertaBox" class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border-2 border-amber-400 transform scale-95 transition-transform duration-200 alerta-pulsando">
+      <div id="alertaHeaderBg" class="bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center">
+            <i id="alertaIcone" class="fa-solid fa-bell text-xl"></i>
+          </div>
+          <div>
+            <span id="alertaFrequenciaTag" class="text-[10px] font-extrabold uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">Seg a Sex • 09:00 às 18:10</span>
+            <h3 id="alertaTitulo" class="text-lg font-extrabold leading-tight mt-0.5">Aviso de Rotina Operacional</h3>
+          </div>
+        </div>
+        <span id="alertaHoraDisparo" class="text-xs font-mono font-bold bg-white/20 px-2.5 py-1 rounded-lg">09:00</span>
+      </div>
+
+      <div class="p-6">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ação Obrigatória</p>
+          <p id="alertaDescricao" class="text-base font-bold text-slate-900 leading-relaxed"></p>
+        </div>
+
+        <div class="mt-3 bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">Reportar nos Grupos</p>
+          <p id="alertaGrupos" class="text-sm font-extrabold text-indigo-950 leading-snug"></p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 mt-6">
+          <button type="button" onclick="copiarAlertaAtual()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copiar Report</span>
+          </button>
+          <button type="button" onclick="fecharAlertaOperacional()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check"></i>
+            <span>Ciente / Fechar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Notificações -->
+  <div id="modalNotificacoes" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <div id="modalNotificacoesBox" class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 transform scale-95 transition-transform duration-200 max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
+            <i class="fa-solid fa-bell text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold">Notificações Operacionais</h3>
+            <p id="infoStatusJanelaHorario" class="text-xs text-slate-300">Segunda a Sexta • 09:00 às 18:10</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="abrirModalIncluirDespertador()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+            <i class="fa-solid fa-alarm-clock"></i>
+            <span>Incluir / Despertador</span>
+          </button>
+          <button type="button" onclick="fecharModalNotificacoes()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" id="btnToggleNotifGeral" onclick="alternarNotificacoesAtivas()" class="flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold text-xs transition">
+            <span>Avisos Auto</span>
+            <span id="statusToggleNotif" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">ATIVOS</span>
+          </button>
+
+          <button type="button" id="btnToggleSomNotif" onclick="alternarSomNotificacao()" class="flex items-center justify-between p-3.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 font-bold text-xs transition">
+            <span>Alerta Sonoro</span>
+            <span id="statusToggleSom" class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px]">LIGADO</span>
+          </button>
+
+          <button type="button" id="btnAtivarPushNotif" onclick="solicitarPermissaoNavegador()" class="flex items-center justify-between p-3.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold text-xs transition">
+            <span>Push Celular/PC</span>
+            <span id="statusPermissaoPush" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]">ATIVAR</span>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">09:00 às 18:10 • Seg a Sex</span>
+              <p class="text-sm font-bold text-slate-900 mt-1">Acompanhar as tarefas antigas e mandar no grupo</p>
+              <p class="text-xs font-semibold text-slate-600 mt-0.5">T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="dispararAlertaPorId('tarefas_antigas', true)" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition active:scale-95">
+                Testar agora
+              </button>
+              <button type="button" id="btnOcultarRegra_tarefas_antigas" onclick="alternarOcultarRegraPadrao('tarefas_antigas')" title="Excluir/ocultar esta notificação" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition active:scale-95 flex items-center gap-1">
+                <i class="fa-solid fa-trash"></i>
+                <span>Excluir</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">A cada 20 minutos • 09:00 às 18:10</span>
+              <p class="text-sm font-bold text-slate-900 mt-1">Acompanhar o ongoing e reportar no grupo</p>
+              <p class="text-xs font-semibold text-slate-600 mt-0.5">T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="dispararAlertaPorId('ongoing_20m', true)" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition active:scale-95">
+                Testar agora
+              </button>
+              <button type="button" id="btnOcultarRegra_ongoing_20m" onclick="alternarOcultarRegraPadrao('ongoing_20m')" title="Excluir/ocultar esta notificação" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition active:scale-95 flex items-center gap-1">
+                <i class="fa-solid fa-trash"></i>
+                <span>Excluir</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-purple-200 bg-purple-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">A cada 30 minutos • 09:00 às 18:10</span>
+              <p class="text-sm font-bold text-slate-900 mt-1">Acompanhar e ajustar bolhas de COT e reportar no grupo</p>
+              <p class="text-xs font-semibold text-slate-600 mt-0.5">T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="dispararAlertaPorId('bolhas_cot_30m', true)" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition active:scale-95">
+                Testar agora
+              </button>
+              <button type="button" id="btnOcultarRegra_bolhas_cot_30m" onclick="alternarOcultarRegraPadrao('bolhas_cot_30m')" title="Excluir/ocultar esta notificação" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition active:scale-95 flex items-center gap-1">
+                <i class="fa-solid fa-trash"></i>
+                <span>Excluir</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">A cada 1 hora • 09:00 às 18:10</span>
+              <p class="text-sm font-bold text-slate-900 mt-1">Acompanhar e ajustar conforme o plano de flow e reportar</p>
+              <p class="text-xs font-semibold text-slate-600 mt-0.5">Picking Outbound T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2 + FLOW REPORTs CAD DRAGÃO</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="dispararAlertaPorId('flow_1h', true)" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition active:scale-95">
+                Testar agora
+              </button>
+              <button type="button" id="btnOcultarRegra_flow_1h" onclick="alternarOcultarRegraPadrao('flow_1h')" title="Excluir/ocultar esta notificação" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition active:scale-95 flex items-center gap-1">
+                <i class="fa-solid fa-trash"></i>
+                <span>Excluir</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de confirmação para excluir notificação direto na tela de Notificações -->
+        <div id="barraConfirmacaoExcluirNotifPrincipal" class="hidden p-3.5 rounded-2xl border border-rose-300 bg-rose-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p id="textoConfirmacaoExcluirNotifPrincipal" class="text-xs font-bold text-rose-900">Deseja realmente excluir esta notificação?</p>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="cancelarExclusaoNotificacao()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+              Cancelar
+            </button>
+            <button type="button" onclick="confirmarExclusaoNotificacao()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+              Sim, excluir
+            </button>
+          </div>
+        </div>
+
+        <!-- Lista de notificações / despertadores personalizados -->
+        <div class="pt-3 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-2.5 flex-wrap gap-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+              <i class="fa-solid fa-alarm-clock text-amber-500"></i>
+              <span>Notificações Agendadas (<span id="contadorNotifPrincipal">0/5</span>)</span>
+            </h4>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnExcluirNotificacaoModal" onclick="solicitarExcluirNotificacaoEmNotificacoes()" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1 transition">
+                <i class="fa-solid fa-trash"></i>
+                <span>Excluir notificação</span>
+              </button>
+              <button type="button" id="btnAbrirNovoDespertadorModal" onclick="abrirModalIncluirDespertador()" class="text-xs font-bold text-amber-600 hover:text-amber-700">
+                + Incluir (<span id="contadorNotifModal">0/5</span>)
+              </button>
+            </div>
+          </div>
+          <div id="listaDespertadoresPersonalizados" class="space-y-2">
+            <p class="text-xs text-slate-400">Nenhum horário personalizado cadastrado ainda.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="fecharModalNotificacoes()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Incluir Notificação com Despertador -->
+  <div id="modalDespertadorNotif" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[65] flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <div id="modalDespertadorNotifBox" class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border-2 border-amber-400 transform scale-95 transition-transform duration-200 max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-amber-500 to-orange-600 px-6 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center">
+            <i class="fa-solid fa-alarm-clock text-xl"></i>
+          </div>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full">2x Cliques em Notificações</span>
+            <h3 class="text-lg font-extrabold leading-tight mt-0.5">Incluir Notificação & Despertador</h3>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModalIncluirDespertador()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Título da Notificação</label>
+            <input type="text" id="inputTituloDespertador" placeholder="Ex: Fechamento de Wave / COT" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Horário</label>
+            <input type="time" id="inputHoraDespertador" value="09:30" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mensagem / Ação do Despertador</label>
+          <input type="text" id="inputAcaoDespertador" placeholder="Ex: Conferir pendências e disparar report" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Grupos / Destino (Opcional)</label>
+          <input type="text" id="inputGruposDespertador" placeholder="Ex: T1/T4 + TIME T4/ MARSHALL + PS" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+
+        <button type="button" id="btnSalvarDespertador" onclick="salvarNovoDespertador()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-bell-plus"></i>
+          <span id="textoBtnSalvarDespertador">Salvar Despertador (0/4)</span>
+        </button>
+
+        <div class="pt-3 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Horários Agendados (<span id="contadorNotifDespertador">0/4</span>)</p>
+            <button type="button" id="btnExcluirTodasNotifDespertador" onclick="solicitarExcluirTodasNotificacoes()" class="hidden text-xs font-bold text-rose-600 hover:text-rose-700">
+              Excluir todas
+            </button>
+          </div>
+          <div id="listaDespertadoresModal" class="space-y-2">
+            <p class="text-xs text-slate-400">Nenhum despertador salvo ainda.</p>
+          </div>
+        </div>
+
+        <!-- Barra de confirmação para excluir notificação sem usar alert/confirm -->
+        <div id="barraConfirmacaoExcluirNotif" class="hidden p-3.5 rounded-2xl border border-rose-300 bg-rose-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p id="textoConfirmacaoExcluirNotif" class="text-xs font-bold text-rose-900">Deseja realmente excluir esta notificação?</p>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="cancelarExclusaoNotificacao()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+              Cancelar
+            </button>
+            <button type="button" onclick="confirmarExclusaoNotificacao()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+              Sim, excluir
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="fecharModalIncluirDespertador()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de feedback -->
+  <div id="toastNotificacao" class="fixed bottom-5 right-5 z-[70] bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-semibold transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <i id="toastIcone" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+    <span id="toastTexto">Pronto!</span>
+  </div>
+
+  <!-- Modal de Importação -->
+  <div id="modalImportar" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <div id="modalImportarBox" class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 transform scale-95 transition-transform duration-200 max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 px-6 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-violet-500/20 text-violet-300 flex items-center justify-center">
+            <i class="fa-solid fa-file-import text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold">Importar Produtividade e Presença</h3>
+            <p class="text-xs text-slate-300">Carregue arquivos (.txt, .csv) ou cole as listas para agrupar automaticamente</p>
+          </div>
+        </div>
+        <button type="button" onclick="fecharModalImportar()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-200 transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-700 uppercase">1. Lista de Produtividade</label>
+            <label class="cursor-pointer text-xs bg-indigo-100 text-indigo-700 hover:bg-indigo-200 font-semibold px-2.5 py-1 rounded-lg transition">
+              <i class="fa-solid fa-upload mr-1"></i> Arquivo
+              <input type="file" accept=".txt,.csv" onchange="lerArquivoParaTextarea(this, 'txtProdutividade')" class="hidden">
+            </label>
+          </div>
+          <textarea id="txtProdutividade" rows="7" placeholder="Cole aqui a lista de produtividade (Nome/Matrícula + Pontuação/Volume)..." class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1.5">Os 10 menores índices vão para <strong>FR2Check</strong> e os demais para <strong>Checking</strong>.</p>
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-700 uppercase">2. Lista de Presença (Opcional)</label>
+            <label class="cursor-pointer text-xs bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-semibold px-2.5 py-1 rounded-lg transition">
+              <i class="fa-solid fa-upload mr-1"></i> Arquivo
+              <input type="file" accept=".txt,.csv" onchange="lerArquivoParaTextarea(this, 'txtPresenca')" class="hidden">
+            </label>
+          </div>
+          <textarea id="txtPresenca" rows="7" placeholder="Cole aqui os nomes ou matrículas presentes hoje..." class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1.5">Se preenchido, considera apenas os colaboradores presentes na lista.</p>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3 shrink-0">
+        <button type="button" onclick="fecharModalImportar()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition">Cancelar</button>
+        <button type="button" onclick="processarImportacao()" class="px-5 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold rounded-xl shadow-md transition">
+          <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> Processar e Agrupar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const listaPadraoColaboradores = [
+      "ADRIANE FRAGA S020224", "AILTON DE CAMPOS S034602", "ALAN SILVA S028465", "ALESANDRO CARDOSO S032436",
+      "ALEXSANDRA GREICIELLE S033760", "ANA CAROLYNE S029854", "BEATRIZ CAMPOS S030094", "BEATRIZ DE PAULA S037499",
+      "BEATRIZ LEONARDI S031485", "BEATRIZ RIBEIRO S036027", "BIANCA CARDENAS S031540", "CAMILA GUILHERMINA S029696",
+      "CANDIDA COELHO S019879", "CLEBERSON MELO S032834", "CLEYTON PEREIRA S036012", "DANIELA GOMES S010153",
+      "DANILO GREGORIO S033431", "DAVI CORREIA S031277", "DENIS CORREIA S025585", "DERLANE MARIA S028625",
+      "EDILENE DA SILVA S028060", "EDUARDO BARBOSA S029021", "EMILY MELO S026452", "ENDELY VITORIA S034599",
+      "ESTER NOEMIA S027534", "FABIO PEREIRA S035004", "FELIPE ARANTES S033767", "FELIPE DA SILVA S005279",
+      "FELIPE FERREIRA S031280", "FERNANDA AMORIM S029019", "FERNANDA FELIX S024785", "FRANCISCO JACKSON S033761",
+      "GABRIELA SILVA S030641", "GABRIEL PEREIRA S002880", "GEIZA VIEIRA S029016", "GENILDA TEIXEIRA S025274",
+      "GEORGE SILVA S014904", "GESSI NOVAIS S036233", "GRAZIELA MORAES S034490", "GUILHERME DE CAMPOS S030657",
+      "GUSTAVO AUGUSTO S025856", "GUSTAVO BEZZUOLI S033477", "ISAAC COSTA S013611", "ISMAEL LOPES S028478",
+      "IVONE MACEDO S029914", "JANAINA STEFANY S035222", "JAQUELINE OLIVEIRA S031557", "JEANNE PEREIRA S027522",
+      "JESSICA JENNI S034447", "JESSICA SANTOS S033187", "JOAO MARCOS S030860", "JOAO VITOR S034431",
+      "JORDANIA OLIVEIRA S032485", "JOSE DEVISON S029920", "JOSEFA BENEDITA S010348", "JOYCE MAYARA S029860",
+      "JUAN PRUDENCIO S034530", "JUCILENE GOMES S029007", "JUCIMARA LEITE S002960", "JULIA REBECA S030100",
+      "KAILANE AZEVEDO S032842", "KATHLEEN CRISTINA S004434", "KATIA SOUZA S028919", "KAUANE FERREIRA S024992",
+      "KAUE GOMIDES S028458", "KELLY CORREIA S032844", "KETHELEN DA SILVA S034598", "LETICIA OLIVEIRA S015879",
+      "LETICIA ROCHA S029863", "LINDIANE TAVARES S027001", "LUANA APARECIDA S031533", "LUAN AZEVEDO S032481",
+      "LUCAS DE ASSIS S020201", "LUCIANA ROCHA S027472", "LUCIENE APARECIDA S032234", "LUIS CLAUDIO S033764",
+      "LUIS MORAES S023737", "MARCELO ORMINDO S025861", "MARCELO SOARES S030303", "MARIA JOANA S030504",
+      "MARIANA DE OLIVEIRA S025877", "MARINA OLIVEIRA S013071", "MARTA SOARES S026697", "MATHEUS BARROS S015758",
+      "MICAELLY RODRIGUES S013562", "MICHAEL SILVA S028889", "MOISES DO PRADO S028773", "NICOLLI PEREIRA S025001",
+      "PRYSCILLA VILELA S030769", "RAFAEL COELHO S023904", "RAISSA DOS SANTOS S005468", "RAQUEL DA SILVA S025872",
+      "ROSANGELA APARECIDA S034600", "ROSIMEIRE PEREIRA S029695", "SIDERLY MARIA S025011", "SIMON HENRIQUE S030378",
+      "SOLANGE ALVES S030636", "STEFANIE PAULO S028694", "TAINARA BITENCOURT S030777", "TAUANY SANTOS S025658",
+      "THAINA PEREIRA S013015", "THAISA BATISTA S033776", "THAMIRES DE OLIVEIRA S027537", "TIAGO LATRONICO S028745",
+      "VALDENITA ARAUJO S033192", "VALQUIRIA RODRIGUES S028777", "VANESSA MENDES S026645", "VANIA REGINA S007488",
+      "VANIA SOFIA S029847", "VINICIUS REIS S034605", "VIVIANE FERREIRA S008342", "WALISON DE MEDEIROS S029023",
+      "WICHENIDE FRANCOIS S036238", "WILSON CEZAR S031538", "ZENILDA DA SILVA S030301"
+    ];
+
+    const TODAS_COLUNAS = ['checking', 'fr2', 'fr1', 'shipping', 'inventario', 'a', 'a1', 'a2', 'a3', 'sm0', 'sm1', 'sm2', 'sm3'];
+    const MAPA_ALIASES_COLUNAS = {
+      'checking': 'checking', 'check': 'checking', 'chk': 'checking',
+      'fr2check': 'fr2', 'fr2checking': 'fr2', 'fr2': 'fr2',
+      'fr1check': 'fr1', 'fr1checking': 'fr1', 'fr1': 'fr1',
+      'shipping': 'shipping', 'ship': 'shipping',
+      'inventario': 'inventario', 'inv': 'inventario',
+      'a': 'a', 'a1': 'a1', 'a2': 'a2', 'a3': 'a3',
+      'sm0': 'sm0', 'sm1': 'sm1', 'sm2': 'sm2', 'sm3': 'sm3'
+    };
+    const NOMES_EXIBICAO_COLUNAS = {
+      checking: 'Checking', fr2: 'FR2Check', fr1: 'FR1Check', shipping: 'Shipping', inventario: 'Inventário',
+      a: 'A', a1: 'A1', a2: 'A2', a3: 'A3', sm0: 'SM0', sm1: 'SM1', sm2: 'SM2', sm3: 'SM3'
+    };
+
+    const REGRAS_NOTIFICACAO = {
+      tarefas_antigas: {
+        id: 'tarefas_antigas',
+        titulo: 'Tarefas Antigas (09:00 às 18:10)',
+        frequencia: 'Seg a Sex • 09:00 às 18:10',
+        headerBg: 'from-amber-500 to-orange-600',
+        icone: 'fa-clock-rotate-left',
+        acao: 'Acompanhar as tarefas antigas e mandar no grupo',
+        grupos: 'T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2'
+      },
+      ongoing_20m: {
+        id: 'ongoing_20m',
+        titulo: 'Report de Ongoing (A cada 20 min)',
+        frequencia: 'A cada 20 minutos • Seg a Sex (09:00 às 18:10)',
+        headerBg: 'from-blue-600 to-indigo-700',
+        icone: 'fa-arrows-spin',
+        acao: 'Acompanhar o ongoing e reportar no grupo',
+        grupos: 'T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2'
+      },
+      bolhas_cot_30m: {
+        id: 'bolhas_cot_30m',
+        titulo: 'Bolhas de COT (A cada 30 min)',
+        frequencia: 'A cada 30 minutos • Seg a Sex (09:00 às 18:10)',
+        headerBg: 'from-purple-600 to-fuchsia-700',
+        icone: 'fa-bullseye',
+        acao: 'Acompanhar e ajustar bolhas de COT e reportar no grupo',
+        grupos: 'T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2'
+      },
+      flow_1h: {
+        id: 'flow_1h',
+        titulo: 'Ajuste de Flow & Plano de Flow (A cada 1h)',
+        frequencia: 'A cada 1 hora • Seg a Sex (09:00 às 18:10)',
+        headerBg: 'from-emerald-600 to-teal-700',
+        icone: 'fa-chart-line',
+        acao: 'Acompanhar e ajustar conforme o plano de flow e reportar',
+        grupos: 'Picking Outbound T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2 + FLOW REPORTs CAD DRAGÃO'
+      }
+    };
+
+    let dadosPessoas = [];
+    let filtroCardAtual = 'todos';
+    let modoVisualizacaoAtual = 'agrupada';
+    let _timersCliqueUnico = {};
+    let _ultimoToqueCelula = { chave: '', tempo: 0 };
+
+    const SALA_AO_VIVO = 'equipe-shopee';
+    const PROJETO_FIRESTORE = 'controle-ativo-shopee';
+    const URL_DOC_FIRESTORE = `https://firestore.googleapis.com/v1/projects/${PROJETO_FIRESTORE}/databases/(default)/documents/controle-ativo-compartilhado/${SALA_AO_VIVO}`;
+    const CHAVE_ESTADO_LOCAL = `controle_atividades_${PROJETO_FIRESTORE}_${SALA_AO_VIVO}_v1`;
+
+    let ultimaVersaoAplicada = 0;
+    let canalAbas = null;
+    let _sincronizandoNuvem = false;
+
+    function obterUrlCompartilhavel() {
+      try {
+        const u = new URL(window.location.href);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+          return `${u.origin}${u.pathname}${u.search}`;
+        }
+      } catch (e) {}
+      return `https://shopeecontrolesshopee-crypto.github.io/controle-ativo-shopee-/`;
+    }
+
+    function normalizarTexto(txt) {
+      return (txt || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function separarNomeEMatricula(textoCompleto) {
+      const limpo = (textoCompleto || '').trim().toUpperCase();
+      const match = limpo.match(/^(.*?)\s+(S\d{4,})$/i);
+      if (match) {
+        return { nome: match[1].trim(), matricula: match[2].toUpperCase() };
+      }
+      return { nome: limpo, matricula: '' };
+    }
+
+    function criarObjetoPessoa(nomeCompleto) {
+      const obj = { nome: (nomeCompleto || '').toUpperCase(), locked: false, isPS: false, isOK: false, ultimoClickEm: 0 };
+      TODAS_COLUNAS.forEach(col => {
+        obj[col] = false;
+      });
+      return obj;
+    }
+
+    function normalizarListaPessoas(lista) {
+      if (!Array.isArray(lista)) return [];
+      return lista.map(p => {
+        const base = criarObjetoPessoa((p && p.nome) || '');
+        base.locked = Boolean(p && p.locked);
+        base.isPS = Boolean(p && (p.isPS || p.ps));
+        base.isOK = Boolean(p && (p.isOK || p.ok));
+        base.ultimoClickEm = Number(p && p.ultimoClickEm) || 0;
+        TODAS_COLUNAS.forEach(col => {
+          base[col] = Boolean(p && p[col]);
+        });
+        return base;
+      });
+    }
+
+    function atualizarStatusTopo(texto, estado = 'live') {
+      const el = document.getElementById('textoStatusSalvamento');
+      const box = document.getElementById('statusSalvamento');
+      const icone = document.getElementById('iconeStatusConexao');
+      if (el) el.textContent = texto;
+      if (box) {
+        if (estado === 'error') {
+          box.className = 'flex items-center gap-1.5 text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-300 px-3 py-2 rounded-xl';
+        } else if (estado === 'warn') {
+          box.className = 'flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 px-3 py-2 rounded-xl';
+        } else {
+          box.className = 'flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl';
+        }
+      }
+      if (icone) {
+        if (estado === 'error') {
+          icone.className = 'fa-solid fa-triangle-exclamation text-rose-600';
+        } else if (estado === 'warn') {
+          icone.className = 'fa-solid fa-cloud-arrow-up text-amber-600';
+        } else {
+          icone.className = 'fa-solid fa-tower-broadcast text-emerald-600 animate-pulse';
+        }
+      }
+    }
+
+    function atualizarDetalheSync(texto) {
+      const det = document.getElementById('detalheSyncSimultanea');
+      if (det && texto) det.textContent = texto;
+    }
+
+    function inicializarDados() {
+      try {
+        localStorage.removeItem('controle_atividades_shopee_v1');
+        const salvo = localStorage.getItem(CHAVE_ESTADO_LOCAL);
+        if (salvo) {
+          const parsed = JSON.parse(salvo);
+          const normalizados = normalizarListaPessoas(parsed);
+          if (normalizados.length > 0) {
+            dadosPessoas = normalizados;
+            return;
+          }
+        }
+      } catch (e) {}
+      dadosPessoas = listaPadraoColaboradores.map(nome => criarObjetoPessoa(nome));
+    }
+
+    async function enviarAtualizacaoFirestore(pessoasSnapshot, ts) {
+      _sincronizandoNuvem = true;
+      try {
+        const bodyFirestore = {
+          fields: {
+            sala: { stringValue: SALA_AO_VIVO },
+            atualizadoEm: { integerValue: String(ts) },
+            estadoJson: { stringValue: JSON.stringify(pessoasSnapshot) }
+          }
+        };
+        const resp = await fetch(URL_DOC_FIRESTORE, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyFirestore),
+          cache: 'no-store'
+        });
+
+        const hora = new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        if (!resp.ok) {
+          atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+          atualizarDetalheSync(`Painel ativo em ${SALA_AO_VIVO} • ${hora}`);
+          return false;
+        }
+
+        atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+        atualizarDetalheSync(`Sincronizado ao vivo (${PROJETO_FIRESTORE}) às ${hora}`);
+        return true;
+      } catch (e) {
+        const hora = new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+        atualizarDetalheSync(`Ativo localmente às ${hora} (reconectando nuvem...)`);
+        return false;
+      } finally {
+        _sincronizandoNuvem = false;
+      }
+    }
+
+    async function buscarAtualizacaoFirestore() {
+      if (_sincronizandoNuvem) return;
+      try {
+        const resp = await fetch(`${URL_DOC_FIRESTORE}?t=${Date.now()}`, {
+          cache: 'no-store'
+        });
+        if (!resp || !resp.ok) {
+          atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO})`, 'live');
+          return;
+        }
+        const docJson = await resp.json();
+        const fields = docJson && docJson.fields;
+        if (!fields || !fields.estadoJson || !fields.estadoJson.stringValue) {
+          atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO})`, 'live');
+          return;
+        }
+
+        const ts = Number(fields.atualizadoEm && fields.atualizadoEm.integerValue) || 0;
+        const pessoasRemotas = normalizarListaPessoas(JSON.parse(fields.estadoJson.stringValue));
+
+        if (pessoasRemotas.length > 0 && ts > ultimaVersaoAplicada) {
+          ultimaVersaoAplicada = ts;
+          dadosPessoas = pessoasRemotas;
+          try {
+            localStorage.setItem(CHAVE_ESTADO_LOCAL, JSON.stringify(dadosPessoas));
+          } catch (e) {}
+          renderizarTabela();
+          const hora = new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+          atualizarDetalheSync(`Atualizado ao vivo às ${hora}`);
+        } else if (ultimaVersaoAplicada === 0 && ts > 0) {
+          ultimaVersaoAplicada = ts;
+          const hora = new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+        }
+      } catch (e) {
+        atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO})`, 'live');
+      }
+    }
+
+    function salvarLocal(notificarNuvem = true) {
+      const ts = Date.now();
+      ultimaVersaoAplicada = Math.max(ultimaVersaoAplicada, ts);
+      const snapshot = normalizarListaPessoas(dadosPessoas);
+      dadosPessoas = snapshot;
+
+      try {
+        localStorage.setItem(CHAVE_ESTADO_LOCAL, JSON.stringify(snapshot));
+      } catch (e) {}
+
+      if (canalAbas) {
+        try {
+          canalAbas.postMessage({ type: 'estado_atualizado', ts, pessoas: snapshot });
+        } catch (e) {}
+      }
+
+      const hora = new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+
+      if (notificarNuvem) {
+        enviarAtualizacaoFirestore(snapshot, ts);
+      }
+    }
+
+    function configurarSincronizacaoAoVivo() {
+      const labelSala = document.getElementById('labelSalaFixa');
+      const labelProj = document.getElementById('labelProjetoFixo');
+      if (labelSala) labelSala.textContent = SALA_AO_VIVO;
+      if (labelProj) labelProj.textContent = PROJETO_FIRESTORE;
+
+      if ('BroadcastChannel' in window) {
+        try {
+          canalAbas = new BroadcastChannel(`canal_${PROJETO_FIRESTORE}_${SALA_AO_VIVO}`);
+          canalAbas.onmessage = (ev) => {
+            const msg = ev && ev.data;
+            if (msg && msg.type === 'estado_atualizado' && Array.isArray(msg.pessoas) && msg.pessoas.length > 0) {
+              const ts = Number(msg.ts) || Date.now();
+              if (ts > ultimaVersaoAplicada) {
+                ultimaVersaoAplicada = ts;
+                dadosPessoas = normalizarListaPessoas(msg.pessoas);
+                try {
+                  localStorage.setItem(CHAVE_ESTADO_LOCAL, JSON.stringify(dadosPessoas));
+                } catch (e) {}
+                renderizarTabela();
+                const hora = new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                atualizarStatusTopo(`Ao vivo (${SALA_AO_VIVO}) • ${hora}`, 'live');
+              }
+            }
+          };
+        } catch (e) {}
+      }
+
+      window.addEventListener('storage', (ev) => {
+        if (ev && ev.key === CHAVE_ESTADO_LOCAL && ev.newValue) {
+          try {
+            const arr = normalizarListaPessoas(JSON.parse(ev.newValue));
+            if (arr.length > 0) {
+              dadosPessoas = arr;
+              renderizarTabela();
+            }
+          } catch (e) {}
+        }
+      });
+
+      window.addEventListener('focus', () => {
+        buscarAtualizacaoFirestore();
+        verificarAgendamentosNotificacao();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          buscarAtualizacaoFirestore();
+          verificarAgendamentosNotificacao();
+        }
+      });
+
+      buscarAtualizacaoFirestore();
+      setInterval(buscarAtualizacaoFirestore, 2000);
+    }
+
+    function copiarLinkDaSala() {
+      copiarMensagemAviso(obterUrlCompartilhavel());
+    }
+
+    async function forcarAtualizacaoAgora() {
+      ultimaVersaoAplicada = 0;
+      await buscarAtualizacaoFirestore();
+      mostrarToast('Sincronização com a nuvem verificada!', 'success');
+    }
+
+    function salvarManualmente() {
+      salvarLocal(true);
+      mostrarToast('Enviando para a nuvem...', 'success');
+    }
+
+    function alterarModoVisualizacao(modo) {
+      modoVisualizacaoAtual = modo === 'lista' ? 'lista' : 'agrupada';
+      const btnAgrupada = document.getElementById('btnVisaoAgrupada');
+      const btnLista = document.getElementById('btnVisaoLista');
+      if (btnAgrupada && btnLista) {
+        if (modoVisualizacaoAtual === 'lista') {
+          btnLista.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition';
+          btnAgrupada.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        } else {
+          btnAgrupada.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition';
+          btnLista.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+      }
+      renderizarTabela();
+    }
+
+    function obterStatusAtivo(pessoa) {
+      for (const col of TODAS_COLUNAS) {
+        if (pessoa[col]) return col;
+      }
+      return 'pendente';
+    }
+
+    function atualizarContadores() {
+      document.getElementById('totalPessoas').textContent = dadosPessoas.length;
+      const totais = {};
+      TODAS_COLUNAS.forEach(c => { totais[c] = 0; });
+      let ativos = 0;
+
+      dadosPessoas.forEach(p => {
+        const st = obterStatusAtivo(p);
+        if (st !== 'pendente') {
+          totais[st]++;
+          ativos++;
+        }
+      });
+
+      document.getElementById('resumoAtivosPendentes').textContent = `${ativos}/${dadosPessoas.length}`;
+      document.getElementById('countChecking').textContent = totais.checking;
+      document.getElementById('countFr2').textContent = totais.fr2;
+      document.getElementById('countFr1').textContent = totais.fr1;
+      document.getElementById('countShipping').textContent = totais.shipping;
+      document.getElementById('countInventario').textContent = totais.inventario;
+      document.getElementById('countA').textContent = totais.a;
+      document.getElementById('countA1').textContent = totais.a1;
+      document.getElementById('countA2').textContent = totais.a2;
+      document.getElementById('countA3').textContent = totais.a3;
+      document.getElementById('countSm0').textContent = totais.sm0;
+      document.getElementById('countSm1').textContent = totais.sm1;
+      document.getElementById('countSm2').textContent = totais.sm2;
+      document.getElementById('countSm3').textContent = totais.sm3;
+      document.getElementById('countPs').textContent = dadosPessoas.filter(p => p.isPS).length;
+    }
+
+    function filtrarPorCard(tipo) {
+      filtroCardAtual = (filtroCardAtual === tipo && tipo !== 'todos') ? 'todos' : tipo;
+      document.querySelectorAll('[id^="card_"]').forEach(el => {
+        el.classList.remove('ring-2', 'ring-slate-800', 'scale-[1.02]');
+      });
+      const ativoEl = document.getElementById(`card_${filtroCardAtual}`);
+      if (ativoEl && filtroCardAtual !== 'todos') {
+        ativoEl.classList.add('ring-2', 'ring-slate-800', 'scale-[1.02]');
+      }
+      renderizarTabela();
+    }
+
+    function limparBusca(focar = false) {
+      const input = document.getElementById('searchInput');
+      if (input) {
+        input.value = '';
+        if (focar) input.focus();
+      }
+      const btnLimpar = document.getElementById('btnLimparBusca');
+      if (btnLimpar) btnLimpar.classList.add('hidden');
+      renderizarTabela();
+    }
+
+    function aoDigitarBusca() {
+      const input = document.getElementById('searchInput');
+      const btnLimpar = document.getElementById('btnLimparBusca');
+      if (btnLimpar) {
+        btnLimpar.classList.toggle('hidden', !input.value.trim());
+      }
+      renderizarTabela();
+    }
+
+    function interpretarComandoBusca(textoBusca) {
+      const limpo = normalizarTexto(textoBusca);
+      if (!limpo) return { termoPessoa: '', colunaDestino: null };
+
+      const tokens = limpo.split(/\s+/).filter(Boolean);
+      if (tokens.length >= 2) {
+        const ultimoToken = tokens[tokens.length - 1];
+        if (MAPA_ALIASES_COLUNAS[ultimoToken]) {
+          return {
+            termoPessoa: tokens.slice(0, -1).join(' '),
+            colunaDestino: MAPA_ALIASES_COLUNAS[ultimoToken]
+          };
+        }
+      }
+      return { termoPessoa: limpo, colunaDestino: null };
+    }
+
+    function aoPressionarTeclaBusca(event) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+
+      const input = document.getElementById('searchInput');
+      const valorDigitado = input.value.trim();
+      if (!valorDigitado) return;
+
+      const { termoPessoa, colunaDestino } = interpretarComandoBusca(valorDigitado);
+
+      if (termoPessoa && colunaDestino) {
+        const correspondencias = dadosPessoas.filter(p => normalizarTexto(p.nome).includes(termoPessoa));
+
+        if (correspondencias.length === 0) {
+          mostrarToast(`Nenhum colaborador encontrado para "${termoPessoa.toUpperCase()}".`, 'warning');
+          return;
+        }
+
+        if (correspondencias.length > 1) {
+          const exata = correspondencias.find(p => {
+            const { nome } = separarNomeEMatricula(p.nome);
+            return normalizarTexto(nome) === termoPessoa || normalizarTexto(p.nome) === termoPessoa;
+          });
+          if (!exata) {
+            mostrarToast(`Encontrados ${correspondencias.length} nomes parecidos. Especifique mais o nome ou matrícula.`, 'warning');
+            return;
+          }
+          aplicarMarcacaoRapida(exata, colunaDestino);
+          return;
+        }
+
+        aplicarMarcacaoRapida(correspondencias[0], colunaDestino);
+      }
+    }
+
+    function aplicarMarcacaoRapida(pessoa, colunaDestino) {
+      if (pessoa.locked) {
+        mostrarToast(`${pessoa.nome} está bloqueado no cadeado.`, 'warning');
+        return;
+      }
+
+      TODAS_COLUNAS.forEach(c => { pessoa[c] = false; });
+      pessoa[colunaDestino] = true;
+      pessoa.ultimoClickEm = Date.now();
+
+      salvarLocal(true);
+      limparBusca(true);
+      mostrarToast(`${pessoa.nome} marcado em ${NOMES_EXIBICAO_COLUNAS[colunaDestino]}!`, 'success');
+    }
+
+    function alternarCheckbox(nomeColaborador, coluna) {
+      const pessoa = dadosPessoas.find(p => p.nome === nomeColaborador);
+      if (!pessoa) return;
+      if (pessoa.locked) {
+        mostrarToast('Desbloqueie o cadeado antes de alterar este colaborador.', 'warning');
+        renderizarTabela();
+        return;
+      }
+
+      const jaEstavaMarcada = Boolean(pessoa[coluna]);
+      TODAS_COLUNAS.forEach(c => { pessoa[c] = false; });
+      pessoa.isPS = false;
+      pessoa.isOK = false;
+
+      if (!jaEstavaMarcada) {
+        pessoa[coluna] = true;
+        pessoa.ultimoClickEm = Date.now();
+      } else {
+        pessoa.ultimoClickEm = 0;
+      }
+
+      salvarLocal(true);
+      renderizarTabela();
+    }
+
+    function alternarFuncaoPapel(nomeColaborador, papel, coluna = null) {
+      const pessoa = dadosPessoas.find(p => p.nome === nomeColaborador);
+      if (!pessoa) return;
+      if (pessoa.locked) {
+        mostrarToast('Desbloqueie o cadeado antes de alterar PS/OK.', 'warning');
+        renderizarTabela();
+        return;
+      }
+
+      if (coluna && !pessoa[coluna]) {
+        TODAS_COLUNAS.forEach(c => { pessoa[c] = false; });
+        pessoa[coluna] = true;
+        pessoa.isOK = false;
+        pessoa.isPS = true;
+        mostrarToast(`${pessoa.nome}: marcado em ${NOMES_EXIBICAO_COLUNAS[coluna]} com PS!`, 'success');
+      } else if (papel === 'ok') {
+        pessoa.isOK = !pessoa.isOK;
+        if (pessoa.isOK) pessoa.isPS = false;
+        mostrarToast(`${pessoa.nome}: ${pessoa.isOK ? 'OK marcado no quadrado' : 'OK removido'}`, 'success');
+      } else if (papel === 'ps') {
+        pessoa.isPS = !pessoa.isPS;
+        if (pessoa.isPS) pessoa.isOK = false;
+        mostrarToast(`${pessoa.nome}: ${pessoa.isPS ? 'marcado como PS' : 'PS removido'}`, 'success');
+      }
+      pessoa.ultimoClickEm = Date.now();
+      salvarLocal(true);
+      renderizarTabela();
+    }
+
+    function aoClicarCelula(event, nomeColaborador, coluna) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const chave = `${nomeColaborador}__${coluna}`;
+      const agora = Date.now();
+      const ehDuploToqueRapido = (_ultimoToqueCelula.chave === chave && (agora - _ultimoToqueCelula.tempo) <= 1000);
+
+      if (ehDuploToqueRapido) {
+        _ultimoToqueCelula = { chave: '', tempo: 0 };
+        if (_timersCliqueUnico[chave]) {
+          clearTimeout(_timersCliqueUnico[chave]);
+          delete _timersCliqueUnico[chave];
+        }
+        const pessoa = dadosPessoas.find(p => p.nome === nomeColaborador);
+        const jaEstavaClicado = Boolean(pessoa && pessoa[coluna]);
+        alternarFuncaoPapel(nomeColaborador, jaEstavaClicado ? 'ok' : 'ps', coluna);
+        return;
+      }
+
+      _ultimoToqueCelula = { chave, tempo: agora };
+
+      if (_timersCliqueUnico[chave]) {
+        clearTimeout(_timersCliqueUnico[chave]);
+        delete _timersCliqueUnico[chave];
+      }
+
+      _timersCliqueUnico[chave] = setTimeout(() => {
+        delete _timersCliqueUnico[chave];
+        alternarCheckbox(nomeColaborador, coluna);
+      }, 1000);
+    }
+
+    function solicitarExcluirTodasNotificacoes() {
+      if (bloqueadoPorDuploToque('excluir_todas_notif', 350)) return;
+      if (!despertadoresPersonalizados.length) {
+        mostrarToast('Nenhuma notificação agendada para excluir.', 'warning');
+        return;
+      }
+      _pendenciaExclusaoNotif = { tipo: 'todas' };
+      exibirBarraConfirmacaoExclusao(
+        `Excluir todas as ${despertadoresPersonalizados.length} notificações agendadas?`
+      );
+    }
+
+    function excluirDespertador(idAlarme) {
+      if (bloqueadoPorDuploToque(`excluir_alarme_${idAlarme}`, 350)) return;
+      const alarme = despertadoresPersonalizados.find(a => a.id === idAlarme);
+      if (!alarme) return;
+      _pendenciaExclusaoNotif = { tipo: 'um', id: idAlarme };
+      exibirBarraConfirmacaoExclusao(
+        `Excluir a notificação "${alarme.titulo}" (${alarme.hora})?`
+      );
+    }
+
+    function confirmarExclusaoNotificacao() {
+      if (!_pendenciaExclusaoNotif) return;
+      if (_pendenciaExclusaoNotif.tipo === 'todas') {
+        despertadoresPersonalizados = [];
+        mostrarToast('Todas as notificações agendadas foram excluídas.', 'success');
+      } else if (_pendenciaExclusaoNotif.tipo === 'um' && _pendenciaExclusaoNotif.id) {
+        const idAlvo = _pendenciaExclusaoNotif.id;
+        despertadoresPersonalizados = despertadoresPersonalizados.filter(a => a.id !== idAlvo);
+        mostrarToast('Notificação excluída!', 'success');
+      }
+      _pendenciaExclusaoNotif = null;
+      salvarPreferenciasNotif();
+      renderizarListaDespertadores();
+      cancelarExclusaoNotificacao();
+    }
+
+    function renderizarListaDespertadores() {
+      const qtd = despertadoresPersonalizados.length;
+      const limiteAtingido = qtd >= LIMITE_MAX_NOTIFICACOES;
+
+      const elContModal = document.getElementById('contadorNotifModal');
+      const elContPrincipal = document.getElementById('contadorNotifPrincipal');
+      const elContDesp = document.getElementById('contadorNotifDespertador');
+      const elTextoBtnSalvar = document.getElementById('textoBtnSalvarDespertador');
+      const btnSalvar = document.getElementById('btnSalvarDespertador');
+      const btnAbrirNovo = document.getElementById('btnAbrirNovoDespertadorModal');
+      const btnExcluirPrincipal = document.getElementById('btnExcluirNotificacaoModal');
+
+      if (elContModal) elContModal.textContent = `${qtd}/${LIMITE_MAX_NOTIFICACOES}`;
+      if (elContPrincipal) elContPrincipal.textContent = `${qtd}/${LIMITE_MAX_NOTIFICACOES}`;
+      if (elContDesp) elContDesp.textContent = `${qtd}/${LIMITE_MAX_NOTIFICACOES}`;
+      if (elTextoBtnSalvar) {
+        elTextoBtnSalvar.textContent = limiteAtingido
+          ? `Limite de ${LIMITE_MAX_NOTIFICACOES} Notificações Atingido (${qtd}/${LIMITE_MAX_NOTIFICACOES})`
+          : `Salvar Despertador (${qtd}/${LIMITE_MAX_NOTIFICACOES})`;
+      }
+      if (btnExcluirPrincipal) {
+        btnExcluirPrincipal.classList.toggle('opacity-50', qtd === 0);
+      }
+      if (btnSalvar) {
+        btnSalvar.disabled = limiteAtingido;
+        btnSalvar.classList.toggle('opacity-50', limiteAtingido);
+        btnSalvar.classList.toggle('cursor-not-allowed', limiteAtingido);
+      }
+      if (btnAbrirNovo) {
+        btnAbrirNovo.classList.toggle('opacity-50', limiteAtingido);
+      }
+
+      const containers = [
+        document.getElementById('listaDespertadoresPersonalizados'),
+        document.getElementById('listaDespertadoresModal')
+      ].filter(Boolean);
+
+      const botoesLimparTudo = [
+        document.getElementById('btnExcluirTodasNotifModal'),
+        document.getElementById('btnExcluirTodasNotifDespertador')
+      ].filter(Boolean);
+
+      if (containers.length === 0) return;
+
+      if (!despertadoresPersonalizados.length) {
+        botoesLimparTudo.forEach(btn => btn.classList.add('hidden'));
+        cancelarExclusaoNotificacao();
+        containers.forEach(box => {
+          box.innerHTML = `<p class="text-xs text-slate-400">Nenhum despertador agendado ainda.</p>`;
+        });
+        return;
+      }
+
+      botoesLimparTudo.forEach(btn => btn.classList.remove('hidden'));
+
+      const html = despertadoresPersonalizados.map(alarme => `
+        <div class="p-3 rounded-2xl border ${alarme.ativo ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-slate-50 opacity-70'} flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-mono font-extrabold px-2 py-0.5 rounded-lg bg-slate-900 text-amber-300">${alarme.hora}</span>
+              <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${alarme.titulo}</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5 truncate">${alarme.acao}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="dispararDespertadorPersonalizado('${alarme.id}', true)" title="Testar despertador" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition">
+              Testar
+            </button>
+            <button type="button" onclick="alternarStatusDespertador('${alarme.id}')" title="${alarme.ativo ? 'Pausar' : 'Ativar'}" class="px-2.5 py-1.5 rounded-lg ${alarme.ativo ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'} text-[11px] font-bold transition">
+              ${alarme.ativo ? 'ON' : 'OFF'}
+            </button>
+            <button type="button" onclick="excluirDespertador('${alarme.id}')" aria-label="Excluir notificação" title="Excluir notificação" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center gap-1 text-[11px] font-bold transition">
+              <i class="fa-solid fa-trash text-xs"></i>
+              <span>Excluir</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      containers.forEach(box => {
+        box.innerHTML = html;
+      });
+    }
+
+    function salvarNovoDespertador() {
+      if (bloqueadoPorDuploToque('salvar_despertador', 450)) return;
+      if (despertadoresPersonalizados.length >= LIMITE_MAX_NOTIFICACOES) {
+        mostrarToast(`Limite máximo de ${LIMITE_MAX_NOTIFICACOES} notificações atingido! Exclua uma para incluir outra.`, 'warning');
+        renderizarListaDespertadores();
+        return;
+      }
+
+      const inputTitulo = document.getElementById('inputTituloDespertador');
+      const inputHora = document.getElementById('inputHoraDespertador');
+      const inputAcao = document.getElementById('inputAcaoDespertador');
+      const inputGrupos = document.getElementById('inputGruposDespertador');
+
+      const hora = ((inputHora && inputHora.value) || '').trim();
+      if (!hora || !/^\d{2}:\d{2}$/.test(hora)) {
+        mostrarToast('Escolha um horário válido (HH:MM).', 'warning');
+        return;
+      }
+
+      const titulo = ((inputTitulo && inputTitulo.value) || '').trim() || `Despertador ${hora}`;
+      const acao = ((inputAcao && inputAcao.value) || '').trim() || `Lembrete programado para ${hora}`;
+      const grupos = ((inputGrupos && inputGrupos.value) || '').trim() || 'T1/T4 + TIME T4/ MARSHALL + PS + GESTÃO PICKING T2';
+
+      const novoAlarme = {
+        id: `alarm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        titulo,
+        hora,
+        acao,
+        grupos,
+        ativo: true,
+        ultimoDisparoSlot: ''
+      };
+
+      despertadoresPersonalizados.push(novoAlarme);
+      despertadoresPersonalizados.sort((a, b) => a.hora.localeCompare(b.hora));
+
+      if (inputTitulo) inputTitulo.value = '';
+      if (inputAcao) inputAcao.value = '';
+      if (inputGrupos) inputGrupos.value = '';
+
+      salvarPreferenciasNotif();
+      renderizarListaDespertadores();
+      mostrarToast(`Despertador salvo para ${hora}! (${despertadoresPersonalizados.length}/${LIMITE_MAX_NOTIFICACOES})`, 'success');
+    }
+
+    function alternarStatusDespertador(idAlarme) {
+      if (bloqueadoPorDuploToque(`toggle_alarme_${idAlarme}`, 350)) return;
+      const alarme = despertadoresPersonalizados.find(a => a.id === idAlarme);
+      if (!alarme) return;
+      alarme.ativo = !alarme.ativo;
+      alarme.ultimoDisparoSlot = '';
+      salvarPreferenciasNotif();
+      renderizarListaDespertadores();
+      mostrarToast(alarme.ativo ? `Despertador ${alarme.hora} ativado!` : `Despertador ${alarme.hora} pausado.`, 'success');
+    }
+
+    function dispararDespertadorPersonalizado(idAlarme, forcado = false) {
+      if (bloqueadoPorDuploToque(`disparo_alarme_${idAlarme}`, 600)) return;
+      const alarme = despertadoresPersonalizados.find(a => a.id === idAlarme);
+      if (!alarme) return;
+      if (!forcado && (!configNotif.ativas || !alarme.ativo)) return;
+
+      const agora = new Date();
+      const horaStr = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const itemAlerta = {
+        id: alarme.id,
+        titulo: alarme.titulo,
+        frequencia: `Despertador Agendado • ${alarme.hora}`,
+        headerBg: 'from-amber-500 to-orange-600',
+        icone: 'fa-alarm-clock',
+        acao: alarme.acao,
+        grupos: alarme.grupos,
+        horaDisparo: horaStr
+      };
+
+      if (alertaAtualExibido) {
+        if (alertaAtualExibido.id !== itemAlerta.id && !filaAlertasPendentes.some(a => a.id === itemAlerta.id)) {
+          filaAlertasPendentes.push(itemAlerta);
+        }
+        return;
+      }
+
+      exibirPopUpAlerta(itemAlerta);
+    }
+
+    function abrirModalIncluirDespertador() {
+      cancelarExclusaoNotificacao();
+      renderizarListaDespertadores();
+      const modal = document.getElementById('modalDespertadorNotif');
+      const box = document.getElementById('modalDespertadorNotifBox');
+      if (!modal || !box) return;
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        box.classList.remove('scale-95');
+        box.classList.add('scale-100');
+      }, 15);
+      const campoTitulo = document.getElementById('inputTituloDespertador');
+      if (campoTitulo) setTimeout(() => campoTitulo.focus(), 60);
+    }
+
+    function fecharModalIncluirDespertador() {
+      cancelarExclusaoNotificacao();
+      const modal = document.getElementById('modalDespertadorNotif');
+      const box = document.getElementById('modalDespertadorNotifBox');
+      if (!modal || !box) return;
+      modal.classList.add('opacity-0');
+      box.classList.remove('scale-100');
+      box.classList.add('scale-95');
+      setTimeout(() => modal.classList.add('hidden'), 180);
+    }
+
+    function aoClicarBotaoNotificacoes(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const agora = Date.now();
+      const ehSegundoToque = (_ultimoCliqueBotaoNotif > 0 && (agora - _ultimoCliqueBotaoNotif) <= 650);
+      _ultimoCliqueBotaoNotif = agora;
+
+      if (ehSegundoToque) {
+        if (_timerCliqueBotaoNotif) {
+          clearTimeout(_timerCliqueBotaoNotif);
+          _timerCliqueBotaoNotif = null;
+        }
+        _ultimoCliqueBotaoNotif = 0;
+        abrirModalIncluirDespertador();
+        return;
+      }
+
+      if (_timerCliqueBotaoNotif) clearTimeout(_timerCliqueBotaoNotif);
+      _timerCliqueBotaoNotif = setTimeout(() => {
+        _timerCliqueBotaoNotif = null;
+        _ultimoCliqueBotaoNotif = 0;
+        abrirModalNotificacoes();
+      }, 280);
+    }
+
+    function alternarBloqueio(nomeColaborador) {
+      const pessoa = dadosPessoas.find(p => p.nome === nomeColaborador);
+      if (!pessoa) return;
+      pessoa.locked = !pessoa.locked;
+      salvarLocal(true);
+      renderizarTabela();
+    }
+
+    function removerColaborador(nomeColaborador) {
+      const pessoa = dadosPessoas.find(p => p.nome === nomeColaborador);
+      if (!pessoa) return;
+      if (pessoa.locked) {
+        mostrarToast('Desbloqueie o cadeado antes de excluir.', 'warning');
+        return;
+      }
+      dadosPessoas = dadosPessoas.filter(p => p.nome !== nomeColaborador);
+      salvarLocal(true);
+      renderizarTabela();
+      mostrarToast('Colaborador removido.', 'success');
+    }
+
+    function adicionarColaborador() {
+      const input = document.getElementById('novoColaboradorInput');
+      const valor = input.value.trim().toUpperCase();
+      if (!valor) return;
+
+      if (dadosPessoas.some(p => p.nome === valor)) {
+        mostrarToast('Este colaborador já está na lista.', 'warning');
+        return;
+      }
+
+      dadosPessoas.push(criarObjetoPessoa(valor));
+      input.value = '';
+      salvarLocal(true);
+      renderizarTabela();
+      mostrarToast('Colaborador adicionado!', 'success');
+    }
+
+    function resetarTudo() {
+      dadosPessoas.forEach(p => {
+        if (!p.locked) {
+          TODAS_COLUNAS.forEach(c => { p[c] = false; });
+          p.isPS = false;
+          p.isOK = false;
+          p.ultimoClickEm = 0;
+        }
+      });
+      limparBusca(false);
+      salvarLocal(true);
+      mostrarToast('Todas as marcações foram removidas!', 'success');
+    }
+
+    function abrirModalImportar() {
+      const modal = document.getElementById('modalImportar');
+      const box = document.getElementById('modalImportarBox');
+      if (!modal || !box) return;
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        box.classList.remove('scale-95');
+        box.classList.add('scale-100');
+      }, 15);
+    }
+
+    function fecharModalImportar() {
+      const modal = document.getElementById('modalImportar');
+      const box = document.getElementById('modalImportarBox');
+      if (!modal || !box) return;
+      modal.classList.add('opacity-0');
+      box.classList.remove('scale-100');
+      box.classList.add('scale-95');
+      setTimeout(() => modal.classList.add('hidden'), 180);
+    }
+
+    function lerArquivoParaTextarea(input, targetId) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const area = document.getElementById(targetId);
+        if (area) area.value = (e.target && e.target.result) || '';
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    function processarImportacao() {
+      const elProd = document.getElementById('txtProdutividade');
+      const elPres = document.getElementById('txtPresenca');
+      const textoProd = (elProd && elProd.value || '').trim();
+      const textoPres = (elPres && elPres.value || '').trim();
+
+      if (!textoProd && !textoPres) {
+        mostrarToast('Cole ou carregue pelo menos uma lista.', 'warning');
+        return;
+      }
+
+      const linhasPresenca = textoPres ? textoPres.split(/\r?\n/).map(normalizarTexto).filter(Boolean) : [];
+      const linhasProd = textoProd ? textoProd.split(/\r?\n/).filter(Boolean) : [];
+      const rankingProdutividade = [];
+      const agora = Date.now();
+
+      dadosPessoas.forEach((pessoa, ordem) => {
+        const { nome: nomeSemMatNorm, matricula: matNorm } = {
+          nome: normalizarTexto(separarNomeEMatricula(pessoa.nome).nome),
+          matricula: normalizarTexto(separarNomeEMatricula(pessoa.nome).matricula)
+        };
+
+        let presente = linhasPresenca.length === 0;
+        if (linhasPresenca.length > 0) {
+          presente = linhasPresenca.some(lp =>
+            (matNorm && lp.includes(matNorm)) ||
+            (nomeSemMatNorm.length > 4 && lp.includes(nomeSemMatNorm))
+          );
+        }
+        if (!presente) return;
+
+        let score = null;
+        for (const linha of linhasProd) {
+          const lNorm = normalizarTexto(linha);
+          if ((matNorm && lNorm.includes(matNorm)) || (nomeSemMatNorm.length > 4 && lNorm.includes(nomeSemMatNorm))) {
+            const semMatricula = matNorm ? lNorm.replace(new RegExp(matNorm, 'g'), '') : lNorm;
+            const numeros = semMatricula.match(/\d+([.,]\d+)?/g);
+            score = (numeros && numeros.length > 0)
+              ? parseFloat(numeros[numeros.length - 1].replace(',', '.'))
+              : 100;
+            break;
+          }
+        }
+
+        if (score !== null || linhasProd.length === 0) {
+          rankingProdutividade.push({
+            pessoa,
+            score: score !== null ? score : 0,
+            ordem
+          });
+        }
+      });
+
+      rankingProdutividade.sort((a, b) => (b.score - a.score) || (a.ordem - b.ordem));
+      const total = rankingProdutividade.length;
+      const corteMenores = total > 10 ? total - 10 : total;
+
+      rankingProdutividade.forEach((item, idx) => {
+        if (item.pessoa.locked) return;
+        TODAS_COLUNAS.forEach(col => { item.pessoa[col] = false; });
+        if (total > 10 && idx >= corteMenores) {
+          item.pessoa.fr2 = true;
+        } else {
+          item.pessoa.checking = true;
+        }
+        item.pessoa.ultimoClickEm = agora + idx;
+      });
+
+      salvarLocal(true);
+      renderizarTabela();
+      fecharModalImportar();
+      mostrarToast(`${total} colaboradores agrupados e sincronizados ao vivo!`, 'success');
+    }
+
+    function renderizarTabela() {
+      const tbody = document.getElementById('listaCorpo');
+      const termoBruto = document.getElementById('searchInput').value;
+      const { termoPessoa } = interpretarComandoBusca(termoBruto);
+
+      const ordemPrioridade = {
+        checking: 1, fr2: 2, fr1: 3, shipping: 4, inventario: 5,
+        a: 6, a1: 7, a2: 8, a3: 9,
+        sm0: 10, sm1: 11, sm2: 12, sm3: 13,
+        pendente: 99
+      };
+
+      const listaFiltrada = dadosPessoas
+        .filter(p => {
+          const st = obterStatusAtivo(p);
+          if (filtroCardAtual === 'ps') return Boolean(p.isPS);
+          if (filtroCardAtual !== 'todos' && st !== filtroCardAtual) return false;
+          if (termoPessoa && !normalizarTexto(p.nome).includes(termoPessoa)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (modoVisualizacaoAtual === 'lista') {
+            return a.nome.localeCompare(b.nome, 'pt-BR');
+          }
+          const stA = obterStatusAtivo(a);
+          const stB = obterStatusAtivo(b);
+          const prioA = ordemPrioridade[stA] || 99;
+          const prioB = ordemPrioridade[stB] || 99;
+          if (prioA !== prioB) return prioA - prioB;
+          if (stA !== 'pendente' && stB !== 'pendente') {
+            return (b.ultimoClickEm || 0) - (a.ultimoClickEm || 0);
+          }
+          return a.nome.localeCompare(b.nome, 'pt-BR');
+        });
+
+      tbody.innerHTML = '';
+
+      if (listaFiltrada.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="15" class="py-12 text-center text-slate-400 text-sm">
+              Nenhum colaborador encontrado para este filtro.
+            </td>
+          </tr>
+        `;
+        atualizarContadores();
+        return;
+      }
+
+      let ultimoGrupoRenderizado = null;
+
+      listaFiltrada.forEach(pessoa => {
+        const status = obterStatusAtivo(pessoa);
+        const grupoAtual = modoVisualizacaoAtual === 'lista' ? 'lista_unica' : status;
+
+        if (modoVisualizacaoAtual === 'agrupada' && grupoAtual !== ultimoGrupoRenderizado) {
+          ultimoGrupoRenderizado = grupoAtual;
+          const trSeparador = document.createElement('tr');
+          trSeparador.className = 'bg-slate-200/80 border-y border-slate-300';
+          const tituloGrupo = status !== 'pendente' ? `Atividade: ${NOMES_EXIBICAO_COLUNAS[status]}` : 'Sem Atividade';
+          trSeparador.innerHTML = `
+            <td colspan="15" class="py-1.5 px-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
+              ${tituloGrupo}
+            </td>
+          `;
+          tbody.appendChild(trSeparador);
+        }
+
+        const { nome, matricula } = separarNomeEMatricula(pessoa.nome);
+        const tr = document.createElement('tr');
+        tr.className = `row-${status} transition-colors`;
+
+        const escNome = pessoa.nome.replace(/'/g, "\\'");
+        let checkboxesHtml = '';
+
+        TODAS_COLUNAS.forEach(col => {
+          const marcada = Boolean(pessoa[col]);
+          const classeOk = (marcada && pessoa.isOK) ? 'cb-ok' : '';
+          const tagPapel = marcada && pessoa.isPS
+            ? `<span class="mt-1 text-[9px] font-extrabold leading-none px-1.5 py-0.5 rounded-md bg-violet-200 text-violet-900 border border-violet-300">PS</span>`
+            : '';
+          checkboxesHtml += `
+            <td class="py-2.5 px-2 text-center align-middle select-none">
+              <div class="inline-flex flex-col items-center justify-center min-h-[38px]">
+                <input type="checkbox"
+                  class="custom-checkbox cb-${col} ${classeOk}"
+                  ${marcada ? 'checked' : ''}
+                  ${pessoa.locked ? 'disabled' : ''}
+                  onclick="aoClicarCelula(event, '${escNome}', '${col}')"
+                  onchange="event.preventDefault()">
+                ${tagPapel}
+              </div>
+            </td>
+          `;
+        });
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 sticky-col border-r border-slate-200/80 select-none">
+            <div class="flex flex-col leading-tight">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-800 text-xs sm:text-sm whitespace-nowrap">${nome}</span>
+                ${pessoa.isPS ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-700 border border-violet-300">PS</span>' : ''}
+              </div>
+              ${matricula ? `<span class="text-[11px] font-semibold text-slate-400 mt-0.5">${matricula}</span>` : ''}
+            </div>
+          </td>
+          ${checkboxesHtml}
+          <td class="py-2.5 px-2.5 text-center align-middle no-print">
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="alternarBloqueio('${escNome}')" title="${pessoa.locked ? 'Desbloquear' : 'Bloquear'}"
+                class="w-7 h-7 rounded-lg flex items-center justify-center transition ${pessoa.locked ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-400 hover:text-slate-700'}">
+                <i class="fa-solid ${pessoa.locked ? 'fa-lock' : 'fa-lock-open'} text-xs"></i>
+              </button>
+              <button type="button" onclick="removerColaborador('${escNome}')" title="Excluir"
+                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center transition">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      atualizarContadores();
+    }
+
+    function mostrarToast(mensagem, tipo = 'success') {
+      const toast = document.getElementById('toastNotificacao');
+      const icone = document.getElementById('toastIcone');
+      const texto = document.getElementById('toastTexto');
+
+      texto.textContent = mensagem;
+      if (tipo === 'warning') {
+        icone.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-lg';
+      } else {
+        icone.className = 'fa-solid fa-circle-check text-emerald-400 text-lg';
+      }
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function tirarPrint() {
+      const area = document.getElementById('capture-area');
+      const footer = document.getElementById('printFooter');
+      const tabelaContainer = area.querySelector('.overflow-auto');
+      const alturaAnterior = tabelaContainer ? tabelaContainer.style.maxHeight : '';
+
+      document.getElementById('dataHoraRelatorio').textContent = new Date().toLocaleString('pt-BR');
+      footer.classList.remove('hidden');
+      if (tabelaContainer) tabelaContainer.style.maxHeight = 'none';
+
+      mostrarToast('Gerando imagem do painel...', 'success');
+
+      html2canvas(area, {
+        scale: 2,
+        backgroundColor: '#F1F5F9',
+        useCORS: true,
+        ignoreElements: (el) => el.classList && el.classList.contains('no-print')
+      }).then(canvas => {
+        footer.classList.add('hidden');
+        if (tabelaContainer) tabelaContainer.style.maxHeight = alturaAnterior;
+        const link = document.createElement('a');
+        link.download = `controle-atividades-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        mostrarToast('Print gerado e baixado!', 'success');
+      }).catch(() => {
+        footer.classList.add('hidden');
+        if (tabelaContainer) tabelaContainer.style.maxHeight = alturaAnterior;
+        mostrarToast('Não foi possível gerar o print.', 'warning');
+      });
+    }
+
+    let configNotif = { ativas: true, som: true };
+    let ultimoSlotDisparado = { tarefas_antigas: '', ongoing_20m: '', bolhas_cot_30m: '', flow_1h: '' };
+    let bannerOcultoData = '';
+    let filaAlertasPendentes = [];
+    let alertaAtualExibido = null;
+    let despertadoresPersonalizados = [];
+    let _timerCliqueBotaoNotif = null;
+    let _ultimoCliqueBotaoNotif = 0;
+    let _ultimoCliqueNotif = {};
+    let _solicitandoPermissaoPush = false;
+    let _pendenciaExclusaoNotif = null;
+    let regrasPadraoDesativadas = {};
+    const LIMITE_MAX_NOTIFICACOES = 5;
+
+    function bloqueadoPorDuploToque(chave, janelaMs = 450) {
+      const agora = Date.now();
+      const anterior = _ultimoCliqueNotif[chave] || 0;
+      if (agora - anterior < janelaMs) return true;
+      _ultimoCliqueNotif[chave] = agora;
+      return false;
+    }
+
+    function carregarPreferenciasNotif() {
+      try {
+        const salvoConfig = localStorage.getItem('controle_notif_config_v1');
+        if (salvoConfig) configNotif = { ...configNotif, ...JSON.parse(salvoConfig) };
+        const salvoSlots = localStorage.getItem('controle_notif_slots_v1');
+        if (salvoSlots) ultimoSlotDisparado = { ...ultimoSlotDisparado, ...JSON.parse(salvoSlots) };
+        const salvoAlarmes = localStorage.getItem('controle_notif_despertadores_v1');
+        if (salvoAlarmes) {
+          const parsedAlarmes = JSON.parse(salvoAlarmes);
+          if (Array.isArray(parsedAlarmes)) despertadoresPersonalizados = parsedAlarmes;
+        }
+        const salvoRegrasOff = localStorage.getItem('controle_notif_regras_off_v1');
+        if (salvoRegrasOff) {
+          regrasPadraoDesativadas = JSON.parse(salvoRegrasOff) || {};
+        }
+        bannerOcultoData = localStorage.getItem('controle_notif_banner_oculto_v1') || '';
+      } catch (e) {}
+      renderizarListaDespertadores();
+      atualizarEstadoRegrasPadrao();
+      atualizarBotoesConfigNotif();
+    }
+
+    function salvarPreferenciasNotif() {
+      try {
+        localStorage.setItem('controle_notif_config_v1', JSON.stringify(configNotif));
+        localStorage.setItem('controle_notif_slots_v1', JSON.stringify(ultimoSlotDisparado));
+        localStorage.setItem('controle_notif_despertadores_v1', JSON.stringify(despertadoresPersonalizados));
+        localStorage.setItem('controle_notif_regras_off_v1', JSON.stringify(regrasPadraoDesativadas));
+        localStorage.setItem('controle_notif_banner_oculto_v1', bannerOcultoData);
+      } catch (e) {}
+    }
+
+    function alternarOcultarRegraPadrao(idRegra) {
+      if (!REGRAS_NOTIFICACAO[idRegra]) return;
+      regrasPadraoDesativadas[idRegra] = !regrasPadraoDesativadas[idRegra];
+      salvarPreferenciasNotif();
+      atualizarEstadoRegrasPadrao();
+      mostrarToast(
+        regrasPadraoDesativadas[idRegra] ? 'Notificação removida/pausada.' : 'Notificação reativada!',
+        regrasPadraoDesativadas[idRegra] ? 'warning' : 'success'
+      );
+    }
+
+    function atualizarEstadoRegrasPadrao() {
+      Object.keys(REGRAS_NOTIFICACAO).forEach(idRegra => {
+        const btn = document.getElementById(`btnOcultarRegra_${idRegra}`);
+        if (!btn) return;
+        const oculta = Boolean(regrasPadraoDesativadas[idRegra]);
+        if (oculta) {
+          btn.className = 'px-2.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold transition active:scale-95 flex items-center gap-1';
+          btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i><span>Restaurar</span>';
+        } else {
+          btn.className = 'px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition active:scale-95 flex items-center gap-1';
+          btn.innerHTML = '<i class="fa-solid fa-trash"></i><span>Excluir</span>';
+        }
+      });
+    }
+    function solicitarExcluirNotificacaoEmNotificacoes() {
+      if (bloqueadoPorDuploToque('excluir_em_notificacoes', 350)) return;
+      if (!despertadoresPersonalizados.length) {
+        mostrarToast('Nenhuma notificação agendada para excluir.', 'warning');
+        return;
+      }
+      if (despertadoresPersonalizados.length === 1) {
+        excluirDespertador(despertadoresPersonalizados[0].id);
+        return;
+      }
+      solicitarExcluirTodasNotificacoes();
+    }
+
+    function exibirBarraConfirmacaoExclusao(mensagem) {
+      const barras = [
+        document.getElementById('barraConfirmacaoExcluirNotif'),
+        document.getElementById('barraConfirmacaoExcluirNotifPrincipal')
+      ].filter(Boolean);
+      const textos = [
+        document.getElementById('textoConfirmacaoExcluirNotif'),
+        document.getElementById('textoConfirmacaoExcluirNotifPrincipal')
+      ].filter(Boolean);
+      textos.forEach(el => { el.textContent = mensagem; });
+      barras.forEach(barra => barra.classList.remove('hidden'));
+    }
+
+    function cancelarExclusaoNotificacao() {
+      _pendenciaExclusaoNotif = null;
+      const barras = [
+        document.getElementById('barraConfirmacaoExcluirNotif'),
+        document.getElementById('barraConfirmacaoExcluirNotifPrincipal')
+      ].filter(Boolean);
+      barras.forEach(barra => barra.classList.add('hidden'));
+    }
+
+    function estaNaJanelaOperacional(dataObj = new Date()) {
+      const diaSemana = dataObj.getDay();
+      if (diaSemana < 1 || diaSemana > 5) return false;
+      const minutosTotais = dataObj.getHours() * 60 + dataObj.getMinutes();
+      const inicioJanela = 9 * 60; // 09:00
+      const fimJanela = 18 * 60 + 10; // 18:10
+      return minutosTotais >= inicioJanela && minutosTotais <= fimJanela;
+    }
+
+    function formatarDataChave(dataObj = new Date()) {
+      const y = dataObj.getFullYear();
+      const m = String(dataObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dataObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function tocarSomAlerta() {
+      if (!configNotif.som) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notas = [880, 1174.66];
+        notas.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.16);
+          osc.stop(ctx.currentTime + idx * 0.16 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function enviarNotificacaoNativa(regra) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        try {
+          new Notification(regra.titulo, {
+            body: `${regra.acao}: ${regra.grupos}`,
+            tag: regra.id
+          });
+        } catch (e) {}
+      }
+    }
+
+    function dispararAlertaPorId(idRegra, forcado = false) {
+      if (bloqueadoPorDuploToque(`disparo_${idRegra}`, 600)) return;
+      const regra = REGRAS_NOTIFICACAO[idRegra];
+      if (!regra) return;
+      if (!forcado && !configNotif.ativas) return;
+
+      const agora = new Date();
+      const horaStr = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const itemAlerta = { ...regra, horaDisparo: horaStr };
+
+      if (alertaAtualExibido) {
+        if (alertaAtualExibido.id !== idRegra && !filaAlertasPendentes.some(a => a.id === idRegra)) {
+          filaAlertasPendentes.push(itemAlerta);
+        }
+        return;
+      }
+
+      exibirPopUpAlerta(itemAlerta);
+    }
+
+    function exibirPopUpAlerta(itemAlerta) {
+      alertaAtualExibido = itemAlerta;
+      const modal = document.getElementById('modalAlertaOperacional');
+      const box = document.getElementById('modalAlertaBox');
+      const headerBg = document.getElementById('alertaHeaderBg');
+      const icone = document.getElementById('alertaIcone');
+
+      headerBg.className = `bg-gradient-to-r ${itemAlerta.headerBg} px-6 py-4 text-white flex items-center justify-between`;
+      icone.className = `fa-solid ${itemAlerta.icone} text-xl`;
+      document.getElementById('alertaFrequenciaTag').textContent = itemAlerta.frequencia;
+      document.getElementById('alertaTitulo').textContent = itemAlerta.titulo;
+      document.getElementById('alertaHoraDisparo').textContent = itemAlerta.horaDisparo;
+      document.getElementById('alertaDescricao').textContent = itemAlerta.acao;
+      document.getElementById('alertaGrupos').textContent = itemAlerta.grupos;
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        box.classList.remove('scale-95');
+        box.classList.add('scale-100');
+      }, 15);
+
+      tocarSomAlerta();
+      enviarNotificacaoNativa(itemAlerta);
+    }
+
+    function fecharAlertaOperacional() {
+      const modal = document.getElementById('modalAlertaOperacional');
+      const box = document.getElementById('modalAlertaBox');
+      modal.classList.add('opacity-0');
+      box.classList.remove('scale-100');
+      box.classList.add('scale-95');
+
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        alertaAtualExibido = null;
+        if (filaAlertasPendentes.length > 0) {
+          const proximo = filaAlertasPendentes.shift();
+          exibirPopUpAlerta(proximo);
+        }
+      }, 180);
+    }
+
+    function copiarAlertaAtual() {
+      if (!alertaAtualExibido) return;
+      copiarMensagemAviso(`${alertaAtualExibido.acao} ${alertaAtualExibido.grupos}`);
+    }
+
+    function copiarMensagemAviso(texto) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(() => {
+          mostrarToast('Copiado!', 'success');
+        }).catch(() => {
+          copiarComFallbackExecCommand(texto);
+        });
+      } else {
+        copiarComFallbackExecCommand(texto);
+      }
+    }
+
+    function copiarComFallbackExecCommand(texto) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        mostrarToast('Copiado!', 'success');
+      } catch (e) {
+        mostrarToast('Link: ' + texto, 'success');
+      }
+    }
+
+    function minimizarBannerHoje() {
+      bannerOcultoData = formatarDataChave(new Date());
+      salvarPreferenciasNotif();
+      document.getElementById('bannerTarefasAntigas').classList.add('hidden');
+      mostrarToast('Banner ocultado hoje.', 'warning');
+    }
+
+    function verificarAgendamentosNotificacao() {
+      const agora = new Date();
+      const naJanela = estaNaJanelaOperacional(agora);
+      const dataChave = formatarDataChave(agora);
+      const hora = agora.getHours();
+      const minuto = agora.getMinutes();
+      const horaFormatada = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const relogioBanner = document.getElementById('relogioBanner');
+      if (relogioBanner) relogioBanner.textContent = horaFormatada;
+
+      const infoJanela = document.getElementById('infoStatusJanelaHorario');
+      if (infoJanela) {
+        infoJanela.textContent = naJanela
+          ? `Dentro do horário ativo agora (${horaFormatada} • Seg a Sex 09:00 às 18:10)`
+          : `Fora da janela 09:00–18:10 Seg–Sex (${horaFormatada}) — use "Testar agora" para simular`;
+      }
+
+      const banner = document.getElementById('bannerTarefasAntigas');
+      if (banner) {
+        if (configNotif.ativas && naJanela && bannerOcultoData !== dataChave) {
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (!configNotif.ativas || !naJanela) return;
+
+      let houveDisparo = false;
+
+      if (!regrasPadraoDesativadas.tarefas_antigas && ultimoSlotDisparado.tarefas_antigas !== dataChave) {
+        ultimoSlotDisparado.tarefas_antigas = dataChave;
+        houveDisparo = true;
+        dispararAlertaPorId('tarefas_antigas', false);
+      }
+
+      if (!regrasPadraoDesativadas.ongoing_20m && minuto % 20 === 0) {
+        const slot20 = `${dataChave}_${hora}:${minuto}`;
+        if (ultimoSlotDisparado.ongoing_20m !== slot20) {
+          ultimoSlotDisparado.ongoing_20m = slot20;
+          houveDisparo = true;
+          dispararAlertaPorId('ongoing_20m', false);
+        }
+      }
+
+      if (!regrasPadraoDesativadas.bolhas_cot_30m && minuto % 30 === 0) {
+        const slot30 = `${dataChave}_${hora}:${minuto}`;
+        if (ultimoSlotDisparado.bolhas_cot_30m !== slot30) {
+          ultimoSlotDisparado.bolhas_cot_30m = slot30;
+          houveDisparo = true;
+          dispararAlertaPorId('bolhas_cot_30m', false);
+        }
+      }
+
+      if (!regrasPadraoDesativadas.flow_1h && minuto === 0) {
+        const slot1h = `${dataChave}_${hora}:00`;
+        if (ultimoSlotDisparado.flow_1h !== slot1h) {
+          ultimoSlotDisparado.flow_1h = slot1h;
+          houveDisparo = true;
+          dispararAlertaPorId('flow_1h', false);
+        }
+      }
+
+      const horaMinutoAtual = `${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}`;
+      despertadoresPersonalizados.forEach(alarme => {
+        if (!alarme.ativo) return;
+        if (alarme.hora === horaMinutoAtual) {
+          const slotAlarme = `${dataChave}_${horaMinutoAtual}`;
+          if (alarme.ultimoDisparoSlot !== slotAlarme) {
+            alarme.ultimoDisparoSlot = slotAlarme;
+            houveDisparo = true;
+            dispararDespertadorPersonalizado(alarme.id, false);
+          }
+        }
+      });
+
+      if (houveDisparo) salvarPreferenciasNotif();
+    }
+
+    function abrirModalNotificacoes() {
+      if (bloqueadoPorDuploToque('abrir_modal_notif', 450)) return;
+      atualizarBotoesConfigNotif();
+      verificarAgendamentosNotificacao();
+      const modal = document.getElementById('modalNotificacoes');
+      const box = document.getElementById('modalNotificacoesBox');
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        box.classList.remove('scale-95');
+        box.classList.add('scale-100');
+      }, 15);
+    }
+
+    function fecharModalNotificacoes() {
+      const modal = document.getElementById('modalNotificacoes');
+      const box = document.getElementById('modalNotificacoesBox');
+      modal.classList.add('opacity-0');
+      box.classList.remove('scale-100');
+      box.classList.add('scale-95');
+      setTimeout(() => modal.classList.add('hidden'), 180);
+    }
+
+    function alternarNotificacoesAtivas() {
+      if (bloqueadoPorDuploToque('toggle_notif_auto', 350)) return;
+      configNotif.ativas = !configNotif.ativas;
+      if (configNotif.ativas) bannerOcultoData = '';
+      salvarPreferenciasNotif();
+      atualizarBotoesConfigNotif();
+      verificarAgendamentosNotificacao();
+      mostrarToast(configNotif.ativas ? 'Notificações ativadas!' : 'Notificações pausadas.', configNotif.ativas ? 'success' : 'warning');
+    }
+
+    function alternarSomNotificacao() {
+      if (bloqueadoPorDuploToque('toggle_som_notif', 350)) return;
+      configNotif.som = !configNotif.som;
+      salvarPreferenciasNotif();
+      atualizarBotoesConfigNotif();
+      if (configNotif.som) tocarSomAlerta();
+      mostrarToast(configNotif.som ? 'Som ligado!' : 'Som mudo.', 'success');
+    }
+
+    function solicitarPermissaoNavegador() {
+      if (_solicitandoPermissaoPush || bloqueadoPorDuploToque('push_notif', 500)) return;
+      if (!('Notification' in window)) {
+        mostrarToast('Navegador sem suporte a push externo.', 'warning');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        atualizarBotoesConfigNotif();
+        mostrarToast('Push já está ativo!', 'success');
+        return;
+      }
+      _solicitandoPermissaoPush = true;
+      Notification.requestPermission().then(perm => {
+        _solicitandoPermissaoPush = false;
+        atualizarBotoesConfigNotif();
+        if (perm === 'granted') {
+          mostrarToast('Push ativado!', 'success');
+        } else {
+          mostrarToast('Pop-ups na tela continuam ativos!', 'warning');
+        }
+      }).catch(() => {
+        _solicitandoPermissaoPush = false;
+        atualizarBotoesConfigNotif();
+      });
+    }
+
+    function atualizarBotoesConfigNotif() {
+      const badge = document.getElementById('badgeNotifAtiva');
+      const statusNotif = document.getElementById('statusToggleNotif');
+      const btnGeral = document.getElementById('btnToggleNotifGeral');
+      if (badge && statusNotif && btnGeral) {
+        if (configNotif.ativas) {
+          badge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-300 border border-white';
+          statusNotif.textContent = 'ATIVOS';
+          statusNotif.className = 'px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]';
+          btnGeral.className = 'flex items-center justify-between p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold text-xs transition';
+        } else {
+          badge.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 border border-white';
+          statusNotif.textContent = 'PAUSADOS';
+          statusNotif.className = 'px-2 py-0.5 rounded-full bg-slate-500 text-white text-[10px]';
+          btnGeral.className = 'flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-bold text-xs transition';
+        }
+      }
+
+      const statusSom = document.getElementById('statusToggleSom');
+      const btnSom = document.getElementById('btnToggleSomNotif');
+      if (statusSom && btnSom) {
+        if (configNotif.som) {
+          statusSom.textContent = 'LIGADO';
+          statusSom.className = 'px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px]';
+          btnSom.className = 'flex items-center justify-between p-3.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-800 font-bold text-xs transition';
+        } else {
+          statusSom.textContent = 'MUDO';
+          statusSom.className = 'px-2 py-0.5 rounded-full bg-slate-500 text-white text-[10px]';
+          btnSom.className = 'flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-bold text-xs transition';
+        }
+      }
+
+      const statusPush = document.getElementById('statusPermissaoPush');
+      if (statusPush && 'Notification' in window) {
+        if (Notification.permission === 'granted') {
+          statusPush.textContent = 'ATIVO';
+          statusPush.className = 'px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]';
+        } else if (Notification.permission === 'denied') {
+          statusPush.textContent = 'BLOQUEADO';
+          statusPush.className = 'px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px]';
+        } else {
+          statusPush.textContent = 'ATIVAR';
+          statusPush.className = 'px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px]';
+        }
+      }
+    }
+
+    inicializarDados();
+    carregarPreferenciasNotif();
+    renderizarTabela();
+    configurarSincronizacaoAoVivo();
+    verificarAgendamentosNotificacao();
+    setInterval(verificarAgendamentosNotificacao, 10000);
+  </script>
+</body>
+</html>
